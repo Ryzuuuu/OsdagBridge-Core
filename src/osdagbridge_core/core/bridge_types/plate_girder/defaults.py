@@ -113,6 +113,15 @@ from osdagbridge_core.core.utils.common import (
     KEY_DO_ULS_BENDING, KEY_DO_ULS_SHEAR, KEY_DO_ULS_LTB, KEY_DO_ULS_TRANSVERSE, KEY_DO_ULS_LONG_SHEAR, KEY_DO_ULS_FATIGUE,
     KEY_DO_SLS_STRESS, KEY_DO_SLS_LONG_SHEAR, KEY_DO_SLS_DEFLECTION, KEY_DO_SLS_CRACK_WIDTH,
 
+    KEY_OPT_COST_STEEL, KEY_OPT_COST_REINFORCEMENT, KEY_OPT_COST_CONCRETE, KEY_OPT_COST_CURRENCY,
+    KEY_OPT_COST_STEEL_INCL_FAB, KEY_OPT_CARBON_INCLUDE, KEY_OPT_CARBON_PRICE, KEY_OPT_CARBON_EF_STEEL,
+    KEY_OPT_CARBON_EF_REINFORCEMENT, KEY_OPT_CARBON_EF_CONCRETE, KEY_OPT_PRICED_GIRDER_PLATES,
+    KEY_OPT_PRICED_SHEAR_STUDS, KEY_OPT_PRICED_DECK_REINF, KEY_OPT_PRICED_STIFFENERS, KEY_OPT_PRICED_BRACING,
+    KEY_OPT_PRICED_DECK_CONCRETE, KEY_OPT_MAX_GIRDER_DEPTH, KEY_OPT_LAYOUTS_TO_STAGE2, KEY_OPT_PARTICLES,
+    KEY_OPT_MAX_ITERATIONS, KEY_OPT_DCR_SEARCH, KEY_OPT_FULL_ANALYSES_AT, KEY_OPT_FULL_ANALYSES_LAST_N,
+    KEY_OPT_STOP_TOLERANCE, KEY_OPT_STOP_PATIENCE, KEY_OPT_REPAIR_ROUNDS, KEY_OPT_DCR_REPAIR,
+    KEY_OPT_PSO_INERTIA, KEY_OPT_PSO_COGNITIVE, KEY_OPT_PSO_SOCIAL, KEY_OPT_MESH_SIZE,
+
     KEY_DS_CONSTRUCTION_STAGE, KEY_DS_REINF_BOUNDS, KEY_DS_REINF_MATERIAL, KEY_DS_TOP_CLEAR_COVER, KEY_DS_BOTTOM_CLEAR_COVER,
     KEY_DS_SIDE_CLEAR_COVER, KEY_DS_STUD_YIELD_STRENGTH, KEY_DS_STUD_ULTIMATE_STRENGTH, KEY_DS_STUD_DIAMETER,
     KEY_DS_STUD_HEIGHT, KEY_DS_STUD_COUNT, KEY_DS_STUD_TRANSVERSE_SPACING,
@@ -428,6 +437,44 @@ def _update_design_options_cont_defaults(input_dict: dict) -> None:
     _update(KEY_DO_SLS_LONG_SHEAR,     True)
     _update(KEY_DO_SLS_DEFLECTION,     True)
     _update(KEY_DO_SLS_CRACK_WIDTH,    True)
+
+def _update_optimization_defaults(input_dict: dict) -> None:
+    """Fill Optimization tab keys (Cost, Optimizer Settings) with schema defaults.
+    Unit rates are illustrative; users enter current rates for the project."""
+
+    def _update(key, value):
+        input_dict[key] = value
+
+    _update(KEY_OPT_COST_STEEL,              "90000")
+    _update(KEY_OPT_COST_REINFORCEMENT,      "75000")
+    _update(KEY_OPT_COST_CONCRETE,           "8000")
+    _update(KEY_OPT_COST_CURRENCY,           "INR")
+    _update(KEY_OPT_COST_STEEL_INCL_FAB,     True)
+    _update(KEY_OPT_CARBON_INCLUDE,          False)
+    _update(KEY_OPT_CARBON_PRICE,            "")
+    _update(KEY_OPT_CARBON_EF_STEEL,         "")
+    _update(KEY_OPT_CARBON_EF_REINFORCEMENT, "")
+    _update(KEY_OPT_CARBON_EF_CONCRETE,      "")
+    for key in (KEY_OPT_PRICED_GIRDER_PLATES, KEY_OPT_PRICED_SHEAR_STUDS, KEY_OPT_PRICED_DECK_REINF,
+                KEY_OPT_PRICED_STIFFENERS, KEY_OPT_PRICED_BRACING, KEY_OPT_PRICED_DECK_CONCRETE):
+        _update(key, True)
+
+    _update(KEY_OPT_MAX_GIRDER_DEPTH,        "")
+    _update(KEY_OPT_LAYOUTS_TO_STAGE2,       "1")
+    _update(KEY_OPT_PARTICLES,               "40")
+    _update(KEY_OPT_MAX_ITERATIONS,          "35")
+    _update(KEY_OPT_DCR_SEARCH,              "0.97")
+    _update(KEY_OPT_FULL_ANALYSES_AT,        "0, 30, 90, 100")
+    _update(KEY_OPT_FULL_ANALYSES_LAST_N,    "10")
+    _update(KEY_OPT_STOP_TOLERANCE,          "0.1")
+    _update(KEY_OPT_STOP_PATIENCE,           "5")
+    _update(KEY_OPT_REPAIR_ROUNDS,           "3")
+    _update(KEY_OPT_DCR_REPAIR,              "0.95")
+    _update(KEY_OPT_PSO_INERTIA,             "0.7")
+    _update(KEY_OPT_PSO_COGNITIVE,           "1.5")
+    _update(KEY_OPT_PSO_SOCIAL,              "1.5")
+    _update(KEY_OPT_MESH_SIZE,               "Standard")
+
 
 def _update_cross_bracing_defaults(basic_input_dict: dict) -> None:
     """Calculate default cross bracing count and spacing based on span."""
@@ -983,6 +1030,7 @@ def solve_extend_basic_input_dict(basic_input_dict: dict) -> None:
     _update_design_options_defaults(basic_input_dict)
     
     _update_design_options_cont_defaults(basic_input_dict)
+    _update_optimization_defaults(basic_input_dict)
 
     # Enforces the _calc_crossbracing_spacing_and_no input into the working dictionary
     _update_cross_bracing_defaults(basic_input_dict)

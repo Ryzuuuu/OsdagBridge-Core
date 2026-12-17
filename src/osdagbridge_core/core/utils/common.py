@@ -130,6 +130,35 @@ DISP_MATERIAL_DECK_THERMAL = "Thermal Expansion Coefficient, &alpha; (&times;10<
 KEY_SECTION_OUTPUT_ANALYSIS       = "section.output.analysis"
 KEY_SECTION_OUTPUT_SUPERSTRUCTURE = "section.output.superstructure"
 KEY_SECTION_OUTPUT_SUBSTRUCTURE   = "section.output.substructure"
+KEY_SECTION_OUTPUT_OPTIMIZATION   = "section.output.optimization"
+
+# Output dock — Optimization section (Design Type = Optimized only)
+KEY_OUT_OPT_TOTAL_COST        = "output.optimization.design.total_cost"
+KEY_OUT_OPT_COST_PER_AREA     = "output.optimization.design.cost_per_deck_area"
+KEY_OUT_OPT_CARBON            = "output.optimization.design.carbon"
+KEY_OUT_OPT_STATUS            = "output.optimization.design.status"
+KEY_OUT_OPT_MAX_DCR           = "output.optimization.design.max_dcr"
+KEY_OUT_OPT_GOVERNING_CHECK   = "output.optimization.design.governing_check"
+KEY_OUT_OPT_REPAIRED          = "output.optimization.design.repaired"
+KEY_OUT_OPT_NO_OF_GIRDERS     = "output.optimization.layout.no_of_girders"
+KEY_OUT_OPT_GIRDER_SPACING    = "output.optimization.layout.girder_spacing"
+KEY_OUT_OPT_DECK_THICKNESS    = "output.optimization.layout.deck_thickness"
+KEY_OUT_OPT_NO_OF_CROSS_FRAMES = "output.optimization.layout.no_of_cross_frames"
+KEY_OUT_OPT_CROSS_FRAME_SPACING = "output.optimization.layout.cross_frame_spacing"
+KEY_OUT_OPT_GIRDER_DEPTH      = "output.optimization.layout.girder_depth"
+KEY_OUT_OPT_WEB_THICKNESS     = "output.optimization.layout.web_thickness"
+KEY_OUT_OPT_TOP_FLANGE        = "output.optimization.layout.top_flange"
+KEY_OUT_OPT_BOTTOM_FLANGE     = "output.optimization.layout.bottom_flange"
+KEY_OUT_OPT_STIFFENER         = "output.optimization.layout.stiffener"
+KEY_OUT_OPT_LAYOUTS_ASSESSED  = "output.optimization.search.layouts_assessed"
+KEY_OUT_OPT_ITERATIONS        = "output.optimization.search.iterations"
+KEY_OUT_OPT_FULL_ANALYSES     = "output.optimization.search.full_analyses"
+KEY_OUT_OPT_RUN_TIME          = "output.optimization.search.run_time"
+KEY_OUT_OPT_STOP_REASON       = "output.optimization.search.stop_reason"
+KEY_BTN_OPT_CONVERGENCE       = "btn.optimization.convergence_plot"
+KEY_BTN_OPT_SUMMARY           = "btn.optimization.summary"
+KEY_BTN_OPT_APPLY_TO_INPUTS   = "btn.optimization.apply_to_inputs"
+KEY_BTN_OPT_EXPORT            = "btn.optimization.export_design"
 KEY_SECTION_OUTPUT_STEELDESIGN = "section.output.superstructure.steeldesign"
 
 # ── Output field keys ─────────────────────────────────────────────────────────
@@ -1059,6 +1088,64 @@ KEY_DO_SLS_DEFLECTION       = "design_options_cont.sls.deflection_control"
 KEY_DO_SLS_CRACK_WIDTH      = "design_options_cont.sls.crack_width"
 
 #══════════════DESIGN-OPTIONS-CONT-TAB-KEY-ENDS════════════════════════════════════════════════
+
+#══════════════OPTIMIZATION-TAB-KEY-START══════════════════════════════════════════════════════
+# Shown only when Design Type = Optimized.
+
+KEY_OPT_TAB                     = "optimization.tab"
+KEY_OPT_COST_TAB                = "optimization.cost.tab"
+KEY_OPT_SETTINGS_TAB            = "optimization.optimizer_settings.tab"
+
+# Cost — unit costs
+KEY_OPT_COST_STEEL              = "optimization.cost.unit_costs.structural_steel"
+KEY_OPT_COST_REINFORCEMENT      = "optimization.cost.unit_costs.reinforcement"
+KEY_OPT_COST_CONCRETE           = "optimization.cost.unit_costs.concrete"
+KEY_OPT_COST_CURRENCY           = "optimization.cost.unit_costs.currency"
+KEY_OPT_COST_STEEL_INCL_FAB     = "optimization.cost.unit_costs.steel_rate_includes_fabrication"
+
+# Cost — carbon (optional)
+KEY_OPT_CARBON_INCLUDE          = "optimization.cost.carbon.include"
+KEY_OPT_CARBON_PRICE            = "optimization.cost.carbon.price"
+KEY_OPT_CARBON_EF_STEEL         = "optimization.cost.carbon.emission_factor_steel"
+KEY_OPT_CARBON_EF_REINFORCEMENT = "optimization.cost.carbon.emission_factor_reinforcement"
+KEY_OPT_CARBON_EF_CONCRETE      = "optimization.cost.carbon.emission_factor_concrete"
+
+# Cost — quantities priced (fixed, informative)
+KEY_OPT_PRICED_GIRDER_PLATES    = "optimization.cost.priced.girder_plates"
+KEY_OPT_PRICED_SHEAR_STUDS      = "optimization.cost.priced.shear_studs"
+KEY_OPT_PRICED_DECK_REINF       = "optimization.cost.priced.deck_reinforcement"
+KEY_OPT_PRICED_STIFFENERS       = "optimization.cost.priced.stiffeners"
+KEY_OPT_PRICED_BRACING          = "optimization.cost.priced.cross_bracing_end_diaphragms"
+KEY_OPT_PRICED_DECK_CONCRETE    = "optimization.cost.priced.deck_concrete"
+
+# Optimizer settings — Stage I layout search
+KEY_OPT_MAX_GIRDER_DEPTH        = "optimization.settings.stage1.max_girder_depth"
+KEY_OPT_LAYOUTS_TO_STAGE2       = "optimization.settings.stage1.layouts_to_stage2"
+
+# Optimizer settings — algorithm
+KEY_OPT_PARTICLES               = "optimization.settings.algorithm.particles_per_layout"
+KEY_OPT_MAX_ITERATIONS          = "optimization.settings.algorithm.max_iterations"
+KEY_OPT_DCR_SEARCH              = "optimization.settings.algorithm.limiting_dcr_search"
+KEY_OPT_FULL_ANALYSES_AT        = "optimization.settings.algorithm.full_analyses_at"
+KEY_OPT_FULL_ANALYSES_LAST_N    = "optimization.settings.algorithm.full_analyses_last_n"
+KEY_OPT_STOP_TOLERANCE          = "optimization.settings.algorithm.stop_tolerance"
+KEY_OPT_STOP_PATIENCE           = "optimization.settings.algorithm.stop_patience"
+KEY_OPT_REPAIR_ROUNDS           = "optimization.settings.algorithm.repair_rounds"
+KEY_OPT_DCR_REPAIR              = "optimization.settings.algorithm.limiting_dcr_repair"
+KEY_OPT_EXPERT_SETTINGS         = "optimization.settings.algorithm.expert_settings"
+
+# Optimizer settings — expert (PSO)
+KEY_OPT_PSO_INERTIA             = "optimization.settings.expert.inertia_weight"
+KEY_OPT_PSO_COGNITIVE           = "optimization.settings.expert.cognitive_coefficient"
+KEY_OPT_PSO_SOCIAL              = "optimization.settings.expert.social_coefficient"
+
+# Optimizer settings — analysis
+KEY_OPT_MESH_SIZE               = "optimization.settings.analysis.mesh_size"
+
+VALUES_OPT_CURRENCY  = ["INR"]
+VALUES_OPT_MESH_SIZE = ["Coarse", "Standard", "Fine"]
+
+#══════════════OPTIMIZATION-TAB-KEY-ENDS═══════════════════════════════════════════════════════
 
 KEY_METALLIC_CRASH_BARRIER_TYPE = ["Single W-beam", "Double W-beam"]
 KEY_RIGID_CRASH_BARRIER_TYPE = ["IRC-5R", "High Containment"]

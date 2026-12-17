@@ -180,17 +180,9 @@ class FrontendData:
                     "placeholder": f"{SKEW_ANGLE_MIN}–{SKEW_ANGLE_MAX}°",
                 }),
 
-            # ── Additional Geometry ───────────────────────────────────────────
-            (KEY_SECTION_ADDITIONAL_GEOMETRY, None, TYPE_TITLE, None, True, "No Validator",
-                {"container": "superstructure", "show_group_title": False}),
-
-            (KEY_ADDITIONAL_GEOMETRY, "Additional Geometry", TYPE_BUTTON, None, True, "No Validator",
-                {
-                    "action":       "show_additional_inputs",
-                    "button_label": "Modify Here",
-                }),
-
             # ── Design Type ───────────────────────────────────────────────────
+            # Placed above Additional Geometry: the mode decides what the
+            # Additional Geometry button opens (bounds vs. fixed values).
             (KEY_SECTION_DESIGN_TYPE, "Design Type", TYPE_TITLE, None, True, "No Validator",
                 {
                     "container": "superstructure",
@@ -204,6 +196,22 @@ class FrontendData:
                     "on_changed":     "_on_design_mode_changed",
                     "trigger_on_init": True,
                     "required":      True,
+                }),
+
+            # ── Additional Geometry ───────────────────────────────────────────
+            (KEY_SECTION_ADDITIONAL_GEOMETRY, None, TYPE_TITLE, None, True, "No Validator",
+                {"container": "superstructure", "show_group_title": False}),
+
+            (KEY_ADDITIONAL_GEOMETRY, "Additional Geometry", TYPE_BUTTON, None, True, "No Validator",
+                {
+                    "action":       "show_additional_inputs",
+                    "button_label": "Modify Here",
+                    # Label follows the Design Type: "Set Bounds" when Optimized
+                    "button_label_by_mode": {
+                        "controller": KEY_DESIGN_MODE,
+                        "Optimized":  "Set Bounds",
+                        "Custom":     "Modify Here",
+                    },
                 }),
 
             # ── Material Inputs ───────────────────────────────────────────────
@@ -247,6 +255,75 @@ class FrontendData:
 
     def output_values(self, flag=None):
         return [
+            # ── Optimization (shown only when Design Type = Optimized) ───────
+            # Values are filled after an optimization run; "–" until then.
+            (KEY_SECTION_OUTPUT_OPTIMIZATION, "Optimization",
+                TYPE_TITLE, None, True, "No Validator",
+                {"kind": "design", "design_mode": "Optimized"}),
+
+            (KEY_OUT_OPT_TOTAL_COST, "Total Cost (INR)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {'group_title': 'Optimum Design'}),
+            (KEY_OUT_OPT_COST_PER_AREA, "Cost per m\u00b2 of Deck",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_CARBON, "Carbon (t CO\u2082e)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_STATUS, "Status",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_MAX_DCR, "Max. DCR",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_GOVERNING_CHECK, "Governing Check",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_REPAIRED, "Repaired (rounds used)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {'group_end': True}),
+
+            (KEY_OUT_OPT_NO_OF_GIRDERS, "No. of Girders",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {'group_title': 'Optimum Layout'}),
+            (KEY_OUT_OPT_GIRDER_SPACING, "Girder Spacing (m)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_DECK_THICKNESS, "Deck Thickness (mm)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_NO_OF_CROSS_FRAMES, "No. of Cross-frames",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_CROSS_FRAME_SPACING, "Cross-frame Spacing (m)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_GIRDER_DEPTH, "Girder Depth (mm)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_WEB_THICKNESS, "Web Thickness (mm)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_TOP_FLANGE, "Top Flange b \u00d7 t (mm)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_BOTTOM_FLANGE, "Bottom Flange b \u00d7 t (mm)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_STIFFENER, "Stiffener Spacing / t (mm)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {'group_end': True}),
+
+            (KEY_OUT_OPT_LAYOUTS_ASSESSED, "Layouts Assessed (Stage I)",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {'group_title': 'Search Summary'}),
+            (KEY_OUT_OPT_ITERATIONS, "Iterations Run",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_FULL_ANALYSES, "Full Analyses Run",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_RUN_TIME, "Run Time",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_OUT_OPT_STOP_REASON, "Stop Reason",
+                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
+            (KEY_BTN_OPT_CONVERGENCE, "Convergence Plot",
+                TYPE_ONLY_BUTTON, None, True, "No Validator",
+                {"action": "open_optimization_convergence", "group_end": True}),
+
+            (KEY_BTN_OPT_SUMMARY, "Optimization Summary",
+                TYPE_ONLY_BUTTON, None, True, "No Validator",
+                {"action": "open_optimization_summary", "group_title": "Actions"}),
+
+            (KEY_BTN_OPT_APPLY_TO_INPUTS, "Apply to Inputs",
+                TYPE_ONLY_BUTTON, None, True, "No Validator",
+                {"action": "apply_optimum_to_inputs",
+                 "tooltip": "Load the optimum into Custom design for further editing"}),
+
+            (KEY_BTN_OPT_EXPORT, "Export Design",
+                TYPE_ONLY_BUTTON, None, True, "No Validator",
+                {"action": "export_optimum_design", "group_end": True}),
+
             # ── Superstructure ────────────────────────────────────────────────
             (KEY_SECTION_OUTPUT_SUPERSTRUCTURE, "Superstructure",
                 TYPE_TITLE, None, True, "No Validator",

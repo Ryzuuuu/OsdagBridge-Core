@@ -2159,6 +2159,60 @@ GIRDER_DETAILS_SCHEMA = {
     ],
 }
 
+# =================================================================================
+#   OPTIMIZED-MODE FIELD VARIANTS
+# =================================================================================
+# In Optimized design mode a Custom input is replaced by what the optimizer needs:
+#   _opt_fixed  — read-only display ("Optimized", "All Girder Pairs", ...)
+#   _opt_bounds — "Set Bounds" button; result stored under "<key>.bounds"
+#   _opt_values — All/Custom value-list picker; stored under "<key>.values"
+# Each variant has its own id so the Custom value of the field is never overwritten.
+
+def _opt_fixed(key: str, text: str = "Optimized") -> dict:
+    return {"id": key + ".optimized", "type": TYPE_COMBOBOX, "choices": [text], "enabled": False}
+
+
+def _opt_bounds(key: str, lower: float, upper: float) -> dict:
+    return {
+        "id":             key + ".bounds",
+        "type":           TYPE_BOUND_BTN,
+        "text":           "Set Bounds",
+        "lower_limit":    lower,
+        "upper_limit":    upper,
+        "with_increment": True,
+    }
+
+
+def _opt_values(key: str, dialog_title: str = "Select Thickness Values", provider: str = "") -> dict:
+    field = {"id": key + ".values", "type": TYPE_ALL_CUSTOM, "dialog_title": dialog_title}
+    if provider:
+        field["allowed_values_provider"] = provider
+    return field
+
+
+def _apply_optimized_modes(schema: dict, variants: dict) -> None:
+    """Wrap the schema fields listed in ``variants`` as TYPE_ADAPTIVE fields that
+    switch on KEY_DESIGN_MODE: the original definition is the Custom mode and
+    ``variants[id]`` the Optimized mode. Label and id stay on the wrapper."""
+    for section in schema.get("sections", []):
+        for row in section.get("rows", []):
+            fields = row.get("fields", [])
+            for i, field in enumerate(fields):
+                fid = field.get("id") if isinstance(field, dict) else None
+                if fid not in variants:
+                    continue
+                custom = {k: v for k, v in field.items() if k not in ("id", "label")}
+                wrapped = {
+                    "id":         fid,
+                    "type":       TYPE_ADAPTIVE,
+                    "controller": KEY_DESIGN_MODE,
+                    "modes":      {"Optimized": variants[fid], "Custom": custom},
+                }
+                if "label" in field:
+                    wrapped["label"] = field["label"]
+                fields[i] = wrapped
+
+
 STIFFENER_DETAILS_SCHEMA = {
     "id": KEY_MP_SD_TAB,
     "layout": {
@@ -2366,6 +2420,22 @@ STIFFENER_DETAILS_SCHEMA = {
     ],
 }
 
+# Optimized: stiffeners are designed for all girder members at once. Thickness is
+# picked from a list of plate thicknesses and spacing is searched within bounds.
+_apply_optimized_modes(STIFFENER_DETAILS_SCHEMA, {
+    KEY_MP_STIFFENER_SELECT_MEMBER_ID:       _opt_fixed(KEY_MP_STIFFENER_SELECT_MEMBER_ID, "All Girder Members"),
+    KEY_MP_STIFFENER_NO_BEARING_STIFFENERS:  _opt_fixed(KEY_MP_STIFFENER_NO_BEARING_STIFFENERS),
+    KEY_MP_STIFFENER_SPACING:                _opt_bounds(KEY_MP_STIFFENER_SPACING, 50.0, 600.0),
+    KEY_MP_STIFFENER_BEARING_THICKNESS:      _opt_values(KEY_MP_STIFFENER_BEARING_THICKNESS),
+    KEY_MP_STIFFENER_BEARING_OUTSTAND:       _opt_fixed(KEY_MP_STIFFENER_BEARING_OUTSTAND),
+    KEY_MP_STIFFENER_INTERMEDIATE:           _opt_fixed(KEY_MP_STIFFENER_INTERMEDIATE),
+    KEY_MP_STIFFENER_INTERMEDIATE_SPACING:   _opt_bounds(KEY_MP_STIFFENER_INTERMEDIATE_SPACING, 300.0, 4000.0),
+    KEY_MP_STIFFENER_INTERMEDIATE_THICKNESS: _opt_values(KEY_MP_STIFFENER_INTERMEDIATE_THICKNESS),
+    KEY_MP_STIFFENER_INTERMEDIATE_OUTSTAND:  _opt_fixed(KEY_MP_STIFFENER_INTERMEDIATE_OUTSTAND),
+    KEY_MP_STIFFENER_LONGITUDINAL:           _opt_fixed(KEY_MP_STIFFENER_LONGITUDINAL),
+    KEY_MP_STIFFENER_LONGITUDINAL_THICKNESS: _opt_values(KEY_MP_STIFFENER_LONGITUDINAL_THICKNESS),
+})
+
 CROSS_BRACING_DETAILS_SCHEMA = {
     "id": KEY_MP_CB_TAB,
     "layout": {
@@ -2559,6 +2629,21 @@ CROSS_BRACING_DETAILS_SCHEMA = {
         },
     ],
 }
+
+# Optimized: cross bracing is designed for all girder pairs with K or X bracing;
+# the number of cross bracings is searched within bounds and the designations
+# are picked from a list of sections of the chosen section type.
+_apply_optimized_modes(CROSS_BRACING_DETAILS_SCHEMA, {
+    KEY_MP_CB_SELECT_GIRDERS:              _opt_fixed(KEY_MP_CB_SELECT_GIRDERS, "All Girder Pairs"),
+    KEY_MP_CB_NO_OF_CROSS_BRACINGS:        _opt_bounds(KEY_MP_CB_NO_OF_CROSS_BRACINGS, 1.0, 20.0),
+    KEY_MP_CB_TYPE:                        _opt_fixed(KEY_MP_CB_TYPE, "K or X Bracing"),
+    KEY_MP_CB_BRACING_SECTION_DESIGNATION: _opt_values(KEY_MP_CB_BRACING_SECTION_DESIGNATION,
+                                                       "Select Sections", "_cb_designation_choices"),
+    KEY_MP_CB_TOP_CHORD_SECTION_DESIG:     _opt_values(KEY_MP_CB_TOP_CHORD_SECTION_DESIG,
+                                                       "Select Sections", "_cb_designation_choices"),
+    KEY_MP_CB_BOTTOM_CHORD_SECTION_DESIG:  _opt_values(KEY_MP_CB_BOTTOM_CHORD_SECTION_DESIG,
+                                                       "Select Sections", "_cb_designation_choices"),
+})
 
 END_DIAPHRAGM_DETAILS_SCHEMA = {
     "id": KEY_MP_ED_TAB,
@@ -2879,6 +2964,200 @@ MEMBER_PROPERTIES_SCHEMA = {
     ],
 }
 
+# =================================================================================
+#   OPTIMIZATION TAB (Design Type = Optimized only)
+# =================================================================================
+
+_OPT_OBJECTIVE_TEXT = (
+    "<p align='center' style='font-size:13px;'>"
+    "C = c<sub>st</sub>&middot;M<sub>st</sub> + c<sub>rb</sub>&middot;M<sub>rb</sub> + c<sub>c</sub>&middot;V<sub>c</sub><br>"
+    "c<sub>i</sub> = r<sub>i</sub> + p<sub>CO2</sub>&middot;e<sub>i</sub>,&nbsp; i &isin; {st, rb, c}</p>"
+    "<table cellspacing='4'>"
+    "<tr><td><b>C</b></td><td>total cost of the bridge (INR)</td></tr>"
+    "<tr><td><b>M<sub>st</sub></b></td><td>steel mass of girders, stiffeners, studs, cross-frames (t)</td></tr>"
+    "<tr><td><b>M<sub>rb</sub></b></td><td>deck reinforcement mass (t)</td></tr>"
+    "<tr><td><b>V<sub>c</sub></b></td><td>deck concrete volume (m<sup>3</sup>)</td></tr>"
+    "<tr><td><b>c<sub>i</sub></b></td><td>effective unit rate of material i, used in C</td></tr>"
+    "<tr><td><b>r<sub>i</sub></b></td><td>market unit rate of material i, from Unit Costs (INR/t; INR/m<sup>3</sup> for concrete)</td></tr>"
+    "<tr><td><b>p<sub>CO2</sub></b></td><td>carbon price (INR per t CO<sub>2</sub>e)</td></tr>"
+    "<tr><td><b>e<sub>i</sub></b></td><td>emission factor of material i (t CO<sub>2</sub>e per t; per m<sup>3</sup> for concrete)</td></tr>"
+    "</table>"
+    "<p style='font-size:10px; color:#777;'>Subscripts: st = structural steel, rb = reinforcement, c = concrete. "
+    "With carbon cost off, p<sub>CO2</sub> = 0 and c<sub>i</sub> = r<sub>i</sub>.</p>"
+)
+
+_OPT_DCR_TEXT = (
+    "DCR (demand-to-capacity ratio) = design force or stress / resistance of the member. "
+    "A check passes when DCR &le; 1.0.<br><br>"
+    "<b>Limiting DCR during search</b><br>"
+    "Between full analyses, each trial design is checked quickly with the forces from the last "
+    "full analysis, which are held fixed. Changing the sections changes the stiffness and "
+    "self-weight, so the real forces shift slightly. A trial is treated as safe only if its "
+    "estimated DCR &le; the limit, so the margin covers that shift and the design still passes "
+    "(DCR &le; 1.0) when the next full analysis is run.<br><br>"
+    "<b>Limiting DCR during repair</b><br>"
+    "If no design passes the full analysis by the end of the search, the repair step enlarges "
+    "the failing members of the best design and runs a further full analysis, up to the number "
+    "of repair rounds. A stricter limit is used so that a repaired design is unlikely to fail "
+    "again and waste another round.<br><br>"
+    "<span style='color:#777;'>Lower limits: safer, fewer full analyses wasted, slightly heavier design. "
+    "Higher limits (towards 1.0): lighter designs, but more trials fail the full analysis. "
+    "Final acceptance always uses DCR &le; 1.0 from a full analysis.</span>"
+)
+
+OPTIMIZATION_COST_SCHEMA = {
+    "id": KEY_OPT_COST_TAB,
+    "layout": {"type": "columns", "columns": 2, "column_widths": [3, 2]},
+    "sections": [
+        {
+            "column": 0,
+            "title":  "Unit Costs",
+            "rows": [
+                {"fields": [{"id": KEY_OPT_COST_STEEL,         "label": "Structural Steel (per tonne)*", "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_COST_REINFORCEMENT, "label": "Reinforcement (per tonne)*",    "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_COST_CONCRETE,      "label": "Concrete (per m<sup>3</sup>)*", "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_COST_CURRENCY,      "label": "Currency", "type": TYPE_COMBOBOX,
+                             "choices": VALUES_OPT_CURRENCY}]},
+                {"fields": [{"id": KEY_OPT_COST_STEEL_INCL_FAB, "label": "Steel rate includes fabrication and erection",
+                             "type": TYPE_CHECKBOX, "label_first": True, "default_checked": True}]},
+                {"fields": [{"id": KEY_OPT_COST_TAB + ".note", "type": TYPE_NOTE,
+                             "text": "* Required. Values shown are illustrative; enter current rates for the project."}]},
+            ],
+        },
+        {
+            "column": 0,
+            "title":  "Carbon Cost (Optional)",
+            "rows": [
+                {"fields": [{"id": KEY_OPT_CARBON_INCLUDE, "label": "Include carbon cost in the objective",
+                             "type": TYPE_CHECKBOX, "label_first": True,
+                             "on_change": "_on_carbon_cost_toggled"}]},
+                {"fields": [{"id": KEY_OPT_CARBON_PRICE, "label": "Carbon price (per t CO<sub>2</sub>e)",
+                             "type": TYPE_TEXTBOX, "placeholder": "e.g. 2000"}]},
+                {"fields": [{"id": KEY_OPT_CARBON_EF_STEEL, "label": "Steel emission factor (t CO<sub>2</sub>e / t)",
+                             "type": TYPE_TEXTBOX, "placeholder": "from project EPD"}]},
+                {"fields": [{"id": KEY_OPT_CARBON_EF_REINFORCEMENT,
+                             "label": "Reinforcement emission factor (t CO<sub>2</sub>e / t)",
+                             "type": TYPE_TEXTBOX, "placeholder": "from project EPD"}]},
+                {"fields": [{"id": KEY_OPT_CARBON_EF_CONCRETE,
+                             "label": "Concrete emission factor (t CO<sub>2</sub>e / m<sup>3</sup>)",
+                             "type": TYPE_TEXTBOX, "placeholder": "from mix design"}]},
+            ],
+        },
+        {
+            "column": 0,
+            "title":  "Quantities Priced",
+            "rows": [
+                {"fields": [
+                    {"id": KEY_OPT_PRICED_GIRDER_PLATES, "label": "Girder plates", "type": TYPE_CHECKBOX,
+                     "default_checked": True, "read_only": True},
+                    {"id": KEY_OPT_PRICED_STIFFENERS, "label": "Intermediate and bearing stiffeners",
+                     "type": TYPE_CHECKBOX, "default_checked": True, "read_only": True},
+                ]},
+                {"fields": [
+                    {"id": KEY_OPT_PRICED_SHEAR_STUDS, "label": "Shear studs", "type": TYPE_CHECKBOX,
+                     "default_checked": True, "read_only": True},
+                    {"id": KEY_OPT_PRICED_BRACING, "label": "Cross-bracing and end diaphragms",
+                     "type": TYPE_CHECKBOX, "default_checked": True, "read_only": True},
+                ]},
+                {"fields": [
+                    {"id": KEY_OPT_PRICED_DECK_REINF, "label": "Deck reinforcement", "type": TYPE_CHECKBOX,
+                     "default_checked": True, "read_only": True},
+                    {"id": KEY_OPT_PRICED_DECK_CONCRETE, "label": "Deck concrete", "type": TYPE_CHECKBOX,
+                     "default_checked": True, "read_only": True},
+                ]},
+                {"fields": [{"id": KEY_OPT_COST_TAB + ".not_priced", "type": TYPE_NOTE,
+                             "text": "Not priced: welds, splices, bolts, bearings, formwork, wearing course."}]},
+            ],
+        },
+        {
+            "column":  1,
+            "type":    TYPE_DESCRIPTION,
+            "title":   "Objective Function",
+            "text":    _OPT_OBJECTIVE_TEXT,
+        },
+    ],
+}
+
+OPTIMIZER_SETTINGS_SCHEMA = {
+    "id": KEY_OPT_SETTINGS_TAB,
+    "layout": {"type": "columns", "columns": 2, "column_widths": [3, 2]},
+    "sections": [
+        {
+            "column": 0,
+            "title":  "Stage I \u2013 Layout Search",
+            "rows": [
+                {"fields": [{"id": KEY_OPT_MAX_GIRDER_DEPTH, "label": "Max. girder depth, D<sub>max</sub> (mm)",
+                             "type": TYPE_TEXTBOX, "placeholder": "no limit"}]},
+                {"fields": [{"id": KEY_OPT_LAYOUTS_TO_STAGE2, "label": "Layouts passed to Stage II",
+                             "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_SETTINGS_TAB + ".stage1_note", "type": TYPE_NOTE,
+                             "text": "The number of girders and the deck thickness are searched automatically."}]},
+            ],
+        },
+        {
+            "column": 0,
+            "title":  "Algorithm",
+            "rows": [
+                {"fields": [{"id": KEY_OPT_PARTICLES,      "label": "Particles per layout", "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_MAX_ITERATIONS, "label": "Max. iterations",      "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_DCR_SEARCH,     "label": "Limiting DCR during search", "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_FULL_ANALYSES_AT, "label": "Full analyses at (% of iterations)",
+                             "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_FULL_ANALYSES_LAST_N, "label": "Full analysis in each of the last N iterations",
+                             "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_STOP_TOLERANCE, "label": "Stop if cost improves less than (%)",
+                             "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_STOP_PATIENCE, "label": "... for this many iterations in a row",
+                             "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_REPAIR_ROUNDS, "label": "Repair rounds (0 = off)", "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_DCR_REPAIR,    "label": "Limiting DCR during repair", "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_EXPERT_SETTINGS, "type": TYPE_BUTTON, "text": "Expert Settings...",
+                             "on_click": "_on_optimizer_expert_settings_clicked"}]},
+            ],
+        },
+        {
+            "column": 1,
+            "title":  "Analysis",
+            "rows": [
+                {"fields": [{"id": KEY_OPT_MESH_SIZE, "label": "Mesh size during search", "type": TYPE_COMBOBOX,
+                             "choices": VALUES_OPT_MESH_SIZE}]},
+            ],
+        },
+        {
+            "column":  1,
+            "type":    TYPE_DESCRIPTION,
+            "title":   "About the Limiting DCR",
+            "text":    _OPT_DCR_TEXT,
+        },
+    ],
+}
+
+# Opened from "Expert Settings..." — particle swarm (PSO) coefficients
+OPTIMIZER_EXPERT_SETTINGS_SCHEMA = {
+    "id": KEY_OPT_EXPERT_SETTINGS + ".dialog",
+    "layout": {"type": "columns", "columns": 1, "column_widths": [1]},
+    "sections": [
+        {
+            "column": 0,
+            "title":  "Particle Swarm",
+            "rows": [
+                {"fields": [{"id": KEY_OPT_PSO_INERTIA,   "label": "Inertia weight, w",              "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_PSO_COGNITIVE, "label": "Local (cognitive) coefficient, c<sub>1</sub>", "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_PSO_SOCIAL,    "label": "Global (social) coefficient, c<sub>2</sub>",   "type": TYPE_TEXTBOX}]},
+            ],
+        },
+    ],
+}
+
+OPTIMIZATION_SCHEMA = {
+    "id":     "optimization.main",
+    "layout": {"type": "tabs"},
+    "tabs": [
+        {"title": "Cost",               "schema": OPTIMIZATION_COST_SCHEMA},
+        {"title": "Optimizer Settings", "schema": OPTIMIZER_SETTINGS_SCHEMA},
+    ],
+}
+
 # ── Main Schema ───────────────────────────────────────────────────────────────
 
 ADDITIONAL_INPUTS_SCHEMA = [
@@ -2917,6 +3196,12 @@ ADDITIONAL_INPUTS_SCHEMA = [
         "schema":  DESIGN_OPTIONS_CONT_SCHEMA,
         "main_id": "design_options_cont.main",
         "with_scroll": True,
+    },    {
+        "label":       "Optimization",
+        "schema":      OPTIMIZATION_SCHEMA,
+        "main_id":     "optimization.main",
+        "with_scroll": False,
+        "design_mode": "Optimized",   # tab shown only for this Design Type
     },
 ]
 
