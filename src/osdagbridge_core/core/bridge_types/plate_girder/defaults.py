@@ -440,10 +440,13 @@ def _update_design_options_cont_defaults(input_dict: dict) -> None:
 
 def _update_optimization_defaults(input_dict: dict) -> None:
     """Fill Optimization tab keys (Cost, Optimizer Settings) with schema defaults.
-    Unit rates are illustrative; users enter current rates for the project."""
+    Unit rates are illustrative; users enter current rates for the project.
+    These do not depend on the bridge geometry, so values already present (user
+    edits, loaded .osi) are kept when the layout is re-solved."""
 
     def _update(key, value):
-        input_dict[key] = value
+        if input_dict.get(key) is None:
+            input_dict[key] = value
 
     _update(KEY_OPT_COST_STEEL,              "90000")
     _update(KEY_OPT_COST_REINFORCEMENT,      "75000")

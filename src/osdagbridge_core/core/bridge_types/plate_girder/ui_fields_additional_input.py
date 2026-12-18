@@ -2172,14 +2172,14 @@ def _opt_fixed(key: str, text: str = "Optimized") -> dict:
     return {"id": key + ".optimized", "type": TYPE_COMBOBOX, "choices": [text], "enabled": False}
 
 
-def _opt_bounds(key: str, lower: float, upper: float) -> dict:
+def _opt_bounds(key: str, lower: float, upper: float, with_increment: bool = True) -> dict:
     return {
         "id":             key + ".bounds",
         "type":           TYPE_BOUND_BTN,
         "text":           "Set Bounds",
         "lower_limit":    lower,
         "upper_limit":    upper,
-        "with_increment": True,
+        "with_increment": with_increment,
     }
 
 
@@ -2193,24 +2193,34 @@ def _opt_values(key: str, dialog_title: str = "Select Thickness Values", provide
 def _apply_optimized_modes(schema: dict, variants: dict) -> None:
     """Wrap the schema fields listed in ``variants`` as TYPE_ADAPTIVE fields that
     switch on KEY_DESIGN_MODE: the original definition is the Custom mode and
-    ``variants[id]`` the Optimized mode. Label and id stay on the wrapper."""
-    for section in schema.get("sections", []):
-        for row in section.get("rows", []):
-            fields = row.get("fields", [])
-            for i, field in enumerate(fields):
-                fid = field.get("id") if isinstance(field, dict) else None
-                if fid not in variants:
-                    continue
-                custom = {k: v for k, v in field.items() if k not in ("id", "label")}
-                wrapped = {
-                    "id":         fid,
-                    "type":       TYPE_ADAPTIVE,
-                    "controller": KEY_DESIGN_MODE,
-                    "modes":      {"Optimized": variants[fid], "Custom": custom},
-                }
-                if "label" in field:
-                    wrapped["label"] = field["label"]
-                fields[i] = wrapped
+    ``variants[id]`` the Optimized mode. Label and id stay on the wrapper.
+    Works on any nesting (sections, primary_fields, sub-tab rows)."""
+    def _rows(node):
+        if isinstance(node, dict):
+            if isinstance(node.get("fields"), list):
+                yield node
+            for value in node.values():
+                yield from _rows(value)
+        elif isinstance(node, list):
+            for item in node:
+                yield from _rows(item)
+
+    for row in _rows(schema):
+        fields = row["fields"]
+        for i, field in enumerate(fields):
+            fid = field.get("id") if isinstance(field, dict) else None
+            if fid not in variants:
+                continue
+            custom = {k: v for k, v in field.items() if k not in ("id", "label")}
+            wrapped = {
+                "id":         fid,
+                "type":       TYPE_ADAPTIVE,
+                "controller": KEY_DESIGN_MODE,
+                "modes":      {"Optimized": variants[fid], "Custom": custom},
+            }
+            if "label" in field:
+                wrapped["label"] = field["label"]
+            fields[i] = wrapped
 
 
 STIFFENER_DETAILS_SCHEMA = {
@@ -2422,6 +2432,15 @@ STIFFENER_DETAILS_SCHEMA = {
 
 # Optimized: stiffeners are designed for all girder members at once. Thickness is
 # picked from a list of plate thicknesses and spacing is searched within bounds.
+# Typical Section: girder count and deck thickness are searched within bounds;
+# girder spacing follows from the count (greyed in Optimized, see design_mode_trigger).
+_apply_optimized_modes(TYPICAL_SECTION_SCHEMA, {
+    KEY_TS_NO_OF_GIRDERS: _opt_bounds(KEY_TS_NO_OF_GIRDERS, 2, 7, with_increment=False),
+})
+_apply_optimized_modes(_DECK_DETAILS_TAB_SCHEMA, {
+    KEY_TS_DECK_THICKNESS: _opt_bounds(KEY_TS_DECK_THICKNESS, 100, 500, with_increment=False),
+})
+
 _apply_optimized_modes(STIFFENER_DETAILS_SCHEMA, {
     KEY_MP_STIFFENER_SELECT_MEMBER_ID:       _opt_fixed(KEY_MP_STIFFENER_SELECT_MEMBER_ID, "All Girder Members"),
     KEY_MP_STIFFENER_NO_BEARING_STIFFENERS:  _opt_fixed(KEY_MP_STIFFENER_NO_BEARING_STIFFENERS),
@@ -2987,21 +3006,21 @@ _OPT_OBJECTIVE_TEXT = (
 )
 
 _OPT_DCR_TEXT = (
-    "DCR (demand-to-capacity ratio) = design force or stress / resistance of the member. "
+    "DCR (demand-to-capacity ratio) = design force or stress &divide; resistance of the member. "
     "A check passes when DCR &le; 1.0.<br><br>"
-    "<b>Limiting DCR during search</b><br>"
+    "<b>Limiting DCR during search (0.97)</b><br>"
     "Between full analyses, each trial design is checked quickly with the forces from the last "
     "full analysis, which are held fixed. Changing the sections changes the stiffness and "
     "self-weight, so the real forces shift slightly. A trial is treated as safe only if its "
-    "estimated DCR &le; the limit, so the margin covers that shift and the design still passes "
+    "estimated DCR &le; 0.97; the 3 % margin covers that shift, so the design still passes "
     "(DCR &le; 1.0) when the next full analysis is run.<br><br>"
-    "<b>Limiting DCR during repair</b><br>"
+    "<b>Limiting DCR during repair (0.95)</b><br>"
     "If no design passes the full analysis by the end of the search, the repair step enlarges "
     "the failing members of the best design and runs a further full analysis, up to the number "
-    "of repair rounds. A stricter limit is used so that a repaired design is unlikely to fail "
-    "again and waste another round.<br><br>"
+    "of repair rounds. It uses a stricter limit of 0.95 so that a repaired design is unlikely to "
+    "fail again and waste another round.<br><br>"
     "<span style='color:#777;'>Lower limits: safer, fewer full analyses wasted, slightly heavier design. "
-    "Higher limits (towards 1.0): lighter designs, but more trials fail the full analysis. "
+    "Higher limits (towards 1.0): lighter design, but more trials fail the full analysis.<br><br>"
     "Final acceptance always uses DCR &le; 1.0 from a full analysis.</span>"
 )
 
