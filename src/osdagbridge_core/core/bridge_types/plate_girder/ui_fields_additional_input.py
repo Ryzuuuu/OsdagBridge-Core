@@ -1588,8 +1588,9 @@ DESIGN_OPTIONS_CONT_SCHEMA = {
             "col_span": 2,
             "title":    "Acceptance Limit",
             "rows": [
-                {"fields": [{"id": KEY_DO_MAX_DCR, "label": "Max. Demand-Capacity Ratio (DCR)*",
-                             "type": TYPE_TEXTBOX, "placeholder": "\u2264 1.0"}]},
+                {"fields": [{"id": KEY_DO_MAX_DCR, "label": "Max. Demand-Capacity Ratio (DCR)",
+                             "type": TYPE_TEXTBOX, "placeholder": "\u2264 1.0",
+                             "validator": {"type": "double_range", "bottom": 0.0, "top": 1.0, "decimals": 2}}]},
             ],
         },
     ]
@@ -2444,9 +2445,7 @@ STIFFENER_DETAILS_SCHEMA = {
     ],
 }
 
-# Optimized: stiffeners are designed for all girder members at once. Thickness is
-# picked from a list of plate thicknesses and spacing is searched within bounds.
-# Typical Section: girder count and deck thickness are searched within bounds;
+# Optimized: girder count and deck thickness are searched within bounds (Stage I);
 # girder spacing follows from the count (greyed in Optimized, see design_mode_trigger).
 _apply_optimized_modes(TYPICAL_SECTION_SCHEMA, {
     KEY_TS_NO_OF_GIRDERS: _opt_bounds(KEY_TS_NO_OF_GIRDERS, 2, 9, with_increment=False),
@@ -2455,6 +2454,8 @@ _apply_optimized_modes(_DECK_DETAILS_TAB_SCHEMA, {
     KEY_TS_DECK_THICKNESS: _opt_bounds(KEY_TS_DECK_THICKNESS, 200, 300, with_increment=False),
 })
 
+# Optimized: stiffeners are designed for all girder members at once. Thickness is
+# picked from a list of plate thicknesses and spacing is searched within bounds.
 _apply_optimized_modes(STIFFENER_DETAILS_SCHEMA, {
     KEY_MP_STIFFENER_SELECT_MEMBER_ID:       _opt_fixed(KEY_MP_STIFFENER_SELECT_MEMBER_ID, "All Girder Members"),
     KEY_MP_STIFFENER_NO_BEARING_STIFFENERS:  _opt_fixed(KEY_MP_STIFFENER_NO_BEARING_STIFFENERS),
@@ -3043,9 +3044,12 @@ OPTIMIZATION_COST_SCHEMA = {
             "column": 0,
             "title":  "Unit Costs",
             "rows": [
-                {"fields": [{"id": KEY_OPT_COST_STEEL,         "label": "Structural Steel (per tonne)*", "type": TYPE_TEXTBOX}]},
-                {"fields": [{"id": KEY_OPT_COST_REINFORCEMENT, "label": "Reinforcement (per tonne)*",    "type": TYPE_TEXTBOX}]},
-                {"fields": [{"id": KEY_OPT_COST_CONCRETE,      "label": "Concrete (per m<sup>3</sup>)*", "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_COST_STEEL,         "label": "Structural Steel (per tonne)*", "type": TYPE_TEXTBOX,
+                             "validator": {"type": "double_range", "bottom": 0.0, "top": 10000000.0, "decimals": 2}}]},
+                {"fields": [{"id": KEY_OPT_COST_REINFORCEMENT, "label": "Reinforcement (per tonne)*",    "type": TYPE_TEXTBOX,
+                             "validator": {"type": "double_range", "bottom": 0.0, "top": 10000000.0, "decimals": 2}}]},
+                {"fields": [{"id": KEY_OPT_COST_CONCRETE,      "label": "Concrete (per m<sup>3</sup>)*", "type": TYPE_TEXTBOX,
+                             "validator": {"type": "double_range", "bottom": 0.0, "top": 10000000.0, "decimals": 2}}]},
                 {"fields": [{"id": KEY_OPT_COST_CURRENCY,      "label": "Currency", "type": TYPE_COMBOBOX,
                              "choices": VALUES_OPT_CURRENCY}]},
                 {"fields": [{"id": KEY_OPT_COST_TAB + ".note", "type": TYPE_NOTE,
@@ -3096,7 +3100,8 @@ OPTIMIZER_SETTINGS_SCHEMA = {
             "title":  "Stage I \u2013 Layout Search",
             "rows": [
                 {"fields": [{"id": KEY_OPT_LAYOUTS_TO_STAGE2, "label": "Layouts passed to Stage II",
-                             "type": TYPE_TEXTBOX}]},
+                             "type": TYPE_TEXTBOX,
+                             "validator": {"type": "int_range", "bottom": 0, "top": 10}}]},
                 {"fields": [{"id": KEY_OPT_SETTINGS_TAB + ".stage1_note", "type": TYPE_NOTE,
                              "text": "The number of girders and the deck thickness are searched automatically."}]},
             ],
@@ -3105,19 +3110,27 @@ OPTIMIZER_SETTINGS_SCHEMA = {
             "column": 0,
             "title":  "Algorithm",
             "rows": [
-                {"fields": [{"id": KEY_OPT_PARTICLES,      "label": "Particles per layout", "type": TYPE_TEXTBOX}]},
-                {"fields": [{"id": KEY_OPT_MAX_ITERATIONS, "label": "Max. iterations",      "type": TYPE_TEXTBOX}]},
-                {"fields": [{"id": KEY_OPT_DCR_SEARCH,     "label": "Limiting DCR during search", "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_PARTICLES,      "label": "Particles per layout", "type": TYPE_TEXTBOX,
+                             "validator": {"type": "int_range", "bottom": 0, "top": 200}}]},
+                {"fields": [{"id": KEY_OPT_MAX_ITERATIONS, "label": "Max. iterations",      "type": TYPE_TEXTBOX,
+                             "validator": {"type": "int_range", "bottom": 0, "top": 500}}]},
+                {"fields": [{"id": KEY_OPT_DCR_SEARCH,     "label": "Limiting DCR during search", "type": TYPE_TEXTBOX,
+                             "validator": {"type": "double_range", "bottom": 0.0, "top": 1.0, "decimals": 3}}]},
                 {"fields": [{"id": KEY_OPT_FULL_ANALYSES_AT, "label": "Full analyses at (% of iterations)",
                              "type": TYPE_TEXTBOX}]},
                 {"fields": [{"id": KEY_OPT_FULL_ANALYSES_LAST_N, "label": "Full analysis in each of the last N iterations",
-                             "type": TYPE_TEXTBOX}]},
+                             "type": TYPE_TEXTBOX,
+                             "validator": {"type": "int_range", "bottom": 0, "top": 100}}]},
                 {"fields": [{"id": KEY_OPT_STOP_TOLERANCE, "label": "Stop if cost improves less than (%)",
-                             "type": TYPE_TEXTBOX}]},
+                             "type": TYPE_TEXTBOX,
+                             "validator": {"type": "double_range", "bottom": 0.0, "top": 10.0, "decimals": 3}}]},
                 {"fields": [{"id": KEY_OPT_STOP_PATIENCE, "label": "... for this many iterations in a row",
-                             "type": TYPE_TEXTBOX}]},
-                {"fields": [{"id": KEY_OPT_REPAIR_ROUNDS, "label": "Repair rounds (0 = off)", "type": TYPE_TEXTBOX}]},
-                {"fields": [{"id": KEY_OPT_DCR_REPAIR,    "label": "Limiting DCR during repair", "type": TYPE_TEXTBOX}]},
+                             "type": TYPE_TEXTBOX,
+                             "validator": {"type": "int_range", "bottom": 0, "top": 50}}]},
+                {"fields": [{"id": KEY_OPT_REPAIR_ROUNDS, "label": "Repair rounds (0 = off)", "type": TYPE_TEXTBOX,
+                             "validator": {"type": "int_range", "bottom": 0, "top": 10}}]},
+                {"fields": [{"id": KEY_OPT_DCR_REPAIR,    "label": "Limiting DCR during repair", "type": TYPE_TEXTBOX,
+                             "validator": {"type": "double_range", "bottom": 0.0, "top": 1.0, "decimals": 3}}]},
                 {"fields": [{"id": KEY_OPT_EXPERT_SETTINGS, "type": TYPE_BUTTON, "text": "Expert Settings...",
                              "on_click": "_on_optimizer_expert_settings_clicked"}]},
             ],
@@ -3151,9 +3164,12 @@ OPTIMIZER_EXPERT_SETTINGS_SCHEMA = {
                 {"fields": [{"id": KEY_OPT_EXPERT_SETTINGS + ".warning", "type": TYPE_NOTE,
                              "text": "Warning: Changing these settings will affect the optimization process.",
                              "style": "font-size: 11px; color: #C62828;"}]},
-                {"fields": [{"id": KEY_OPT_PSO_INERTIA,   "label": "Inertia weight, w",              "type": TYPE_TEXTBOX}]},
-                {"fields": [{"id": KEY_OPT_PSO_COGNITIVE, "label": "Local (cognitive) coefficient, c<sub>1</sub>", "type": TYPE_TEXTBOX}]},
-                {"fields": [{"id": KEY_OPT_PSO_SOCIAL,    "label": "Global (social) coefficient, c<sub>2</sub>",   "type": TYPE_TEXTBOX}]},
+                {"fields": [{"id": KEY_OPT_PSO_INERTIA,   "label": "Inertia weight, w",              "type": TYPE_TEXTBOX,
+                             "validator": {"type": "double_range", "bottom": 0.0, "top": 1.5, "decimals": 3}}]},
+                {"fields": [{"id": KEY_OPT_PSO_COGNITIVE, "label": "Local (cognitive) coefficient, c<sub>1</sub>", "type": TYPE_TEXTBOX,
+                             "validator": {"type": "double_range", "bottom": 0.0, "top": 4.0, "decimals": 3}}]},
+                {"fields": [{"id": KEY_OPT_PSO_SOCIAL,    "label": "Global (social) coefficient, c<sub>2</sub>",   "type": TYPE_TEXTBOX,
+                             "validator": {"type": "double_range", "bottom": 0.0, "top": 4.0, "decimals": 3}}]},
             ],
         },
     ],
@@ -3206,7 +3222,8 @@ ADDITIONAL_INPUTS_SCHEMA = [
         "schema":  DESIGN_OPTIONS_CONT_SCHEMA,
         "main_id": "design_options_cont.main",
         "with_scroll": True,
-    },    {
+    },
+    {
         "label":       "Optimization",
         "schema":      OPTIMIZATION_SCHEMA,
         "main_id":     "optimization.main",

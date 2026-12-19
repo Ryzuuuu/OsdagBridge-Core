@@ -172,6 +172,29 @@ class BridgeInputValidator:
     # ADDITIONAL INPUT VALIDATION (DDCL 2.1.3)
     # ==========================================================
 
+    # Optimization tab: key -> (name in messages, lower, upper, default)
+    _OPT_COST_RANGES = {
+        KEY_OPT_COST_STEEL:         ("Structural steel rate", 1, 10000000, 90000),
+        KEY_OPT_COST_REINFORCEMENT: ("Reinforcement rate",    1, 10000000, 75000),
+        KEY_OPT_COST_CONCRETE:      ("Concrete rate",         1, 10000000, 8000),
+    }
+    _OPT_INT_RANGES = {
+        KEY_OPT_LAYOUTS_TO_STAGE2:    ("Layouts passed to Stage II",   1,  10,  1),
+        KEY_OPT_PARTICLES:            ("Particles per layout",         5,  200, 40),
+        KEY_OPT_MAX_ITERATIONS:       ("Max. iterations",              5,  500, 35),
+        KEY_OPT_FULL_ANALYSES_LAST_N: ("Full analyses in the last N iterations", 0, 100, 10),
+        KEY_OPT_STOP_PATIENCE:        ("Stop patience",                1,  50,  5),
+        KEY_OPT_REPAIR_ROUNDS:        ("Repair rounds",                0,  10,  3),
+    }
+    _OPT_FLOAT_RANGES = {
+        KEY_OPT_DCR_SEARCH:     ("Limiting DCR during search", 0.8,  1.0,  0.97),
+        KEY_OPT_DCR_REPAIR:     ("Limiting DCR during repair", 0.8,  1.0,  0.95),
+        KEY_OPT_STOP_TOLERANCE: ("Stop tolerance",             0.01, 10.0, 0.1),
+        KEY_OPT_PSO_INERTIA:    ("Inertia weight w",           0.0,  1.5,  0.729),
+        KEY_OPT_PSO_COGNITIVE:  ("Cognitive coefficient c1",   0.0,  4.0,  1.494),
+        KEY_OPT_PSO_SOCIAL:     ("Social coefficient c2",      0.0,  4.0,  1.494),
+    }
+
     def validate_additional_inputs(self, key: str, inputs: dict):
         """
         Per-field validation for additional inputs.
@@ -925,7 +948,56 @@ class BridgeInputValidator:
             if v < 0:                   return 0, _msg
             if v > KEY_MAX_CAMBER_MM:    return KEY_MAX_CAMBER_MM, _msg
 
+        # ── Acceptance Limit ────────────────────────────────────────────────────
+        elif key == KEY_DO_MAX_DCR:
+            v = self._to_float(inputs.get(key))
+            if v is None: return 1.0, "Max. demand-capacity ratio must be a numeric value."
+            if v < 0.5:   return 0.5, "Max. demand-capacity ratio must be between 0.5 and 1.0."
+            if v > 1.0:   return 1.0, "Max. demand-capacity ratio must be between 0.5 and 1.0."
+
         # ═══DESIGN-OPTIONS-CONT-TAB-VALIDATORS-ENDS═══════════════════════════════════════════════════════
+
+        # ═══OPTIMIZATION-TAB-VALIDATORS-STARTS═════════════════════════════════════════════════════════════
+
+        # ── Cost: Unit Costs ────────────────────────────────────────────────────
+        elif key in self._OPT_COST_RANGES:
+            name, lo, hi, default = self._OPT_COST_RANGES[key]
+            _msg = f"{name} must be between {lo:,} and {hi:,}."
+            v = self._to_float(inputs.get(key))
+            if v is None: return default, f"{name} must be a numeric value."
+            if v < lo:    return lo, _msg
+            if v > hi:    return hi, _msg
+
+        # ── Optimizer Settings: integers ────────────────────────────────────────
+        elif key in self._OPT_INT_RANGES:
+            name, lo, hi, default = self._OPT_INT_RANGES[key]
+            _msg = f"{name} must be an integer between {lo} and {hi}."
+            v = self._to_int(inputs.get(key))
+            if v is None: return default, _msg
+            if v < lo:    return lo, _msg
+            if v > hi:    return hi, _msg
+
+        # ── Optimizer Settings: decimals ────────────────────────────────────────
+        elif key in self._OPT_FLOAT_RANGES:
+            name, lo, hi, default = self._OPT_FLOAT_RANGES[key]
+            _msg = f"{name} must be between {lo} and {hi}."
+            v = self._to_float(inputs.get(key))
+            if v is None: return default, f"{name} must be a numeric value."
+            if v < lo:    return lo, _msg
+            if v > hi:    return hi, _msg
+
+        # ── Optimizer Settings: full analyses at (% of iterations) ──────────────
+        elif key == KEY_OPT_FULL_ANALYSES_AT:
+            _msg = "Full analyses must be a comma-separated list of percentages between 0 and 100."
+            parts = [p.strip() for p in str(inputs.get(key) or "").split(",") if p.strip()]
+            values = [self._to_int(p) for p in parts]
+            if not values or any(v is None or v < 0 or v > 100 for v in values):
+                return "0, 30, 90, 100", _msg
+            ordered = ", ".join(str(v) for v in sorted(set(values)))
+            if ordered != ", ".join(parts):
+                return ordered, "Full analyses percentages were sorted and duplicates removed."
+
+        # ═══OPTIMIZATION-TAB-VALIDATORS-ENDS═══════════════════════════════════════════════════════════════
 
 
         return None

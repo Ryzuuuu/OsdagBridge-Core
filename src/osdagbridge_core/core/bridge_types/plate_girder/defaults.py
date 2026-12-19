@@ -114,12 +114,12 @@ from osdagbridge_core.core.utils.common import (
     KEY_DO_SLS_STRESS, KEY_DO_SLS_LONG_SHEAR, KEY_DO_SLS_DEFLECTION, KEY_DO_SLS_CRACK_WIDTH, KEY_DO_MAX_DCR,
 
     KEY_OPT_COST_STEEL, KEY_OPT_COST_REINFORCEMENT, KEY_OPT_COST_CONCRETE, KEY_OPT_COST_CURRENCY,
-    KEY_OPT_PRICED_GIRDER_PLATES,
-    KEY_OPT_PRICED_SHEAR_STUDS, KEY_OPT_PRICED_DECK_REINF, KEY_OPT_PRICED_STIFFENERS, KEY_OPT_PRICED_BRACING,
-    KEY_OPT_PRICED_DECK_CONCRETE, KEY_OPT_LAYOUTS_TO_STAGE2, KEY_OPT_PARTICLES,
-    KEY_OPT_MAX_ITERATIONS, KEY_OPT_DCR_SEARCH, KEY_OPT_FULL_ANALYSES_AT, KEY_OPT_FULL_ANALYSES_LAST_N,
-    KEY_OPT_STOP_TOLERANCE, KEY_OPT_STOP_PATIENCE, KEY_OPT_REPAIR_ROUNDS, KEY_OPT_DCR_REPAIR,
-    KEY_OPT_PSO_INERTIA, KEY_OPT_PSO_COGNITIVE, KEY_OPT_PSO_SOCIAL, KEY_OPT_MESH_SIZE,
+    KEY_OPT_PRICED_GIRDER_PLATES, KEY_OPT_PRICED_SHEAR_STUDS, KEY_OPT_PRICED_DECK_REINF,
+    KEY_OPT_PRICED_STIFFENERS, KEY_OPT_PRICED_BRACING, KEY_OPT_PRICED_DECK_CONCRETE,
+    KEY_OPT_LAYOUTS_TO_STAGE2, KEY_OPT_PARTICLES, KEY_OPT_MAX_ITERATIONS, KEY_OPT_DCR_SEARCH,
+    KEY_OPT_FULL_ANALYSES_AT, KEY_OPT_FULL_ANALYSES_LAST_N, KEY_OPT_STOP_TOLERANCE, KEY_OPT_STOP_PATIENCE,
+    KEY_OPT_REPAIR_ROUNDS, KEY_OPT_DCR_REPAIR, KEY_OPT_PSO_INERTIA, KEY_OPT_PSO_COGNITIVE, KEY_OPT_PSO_SOCIAL,
+    KEY_OPT_MESH_SIZE,
 
     KEY_DS_CONSTRUCTION_STAGE, KEY_DS_REINF_BOUNDS, KEY_DS_REINF_MATERIAL, KEY_DS_TOP_CLEAR_COVER, KEY_DS_BOTTOM_CLEAR_COVER,
     KEY_DS_SIDE_CLEAR_COVER, KEY_DS_STUD_YIELD_STRENGTH, KEY_DS_STUD_ULTIMATE_STRENGTH, KEY_DS_STUD_DIAMETER,
@@ -436,7 +436,7 @@ def _update_design_options_cont_defaults(input_dict: dict) -> None:
     _update(KEY_DO_SLS_LONG_SHEAR,     True)
     _update(KEY_DO_SLS_DEFLECTION,     True)
     _update(KEY_DO_SLS_CRACK_WIDTH,    True)
-    _update(KEY_DO_MAX_DCR,            "1.0")
+    _update(KEY_DO_MAX_DCR,            "1.00")
 
 def _update_optimization_defaults(input_dict: dict) -> None:
     """Fill Optimization tab keys (Cost, Optimizer Settings) with schema defaults.
@@ -466,12 +466,11 @@ def _update_optimization_defaults(input_dict: dict) -> None:
     _update(KEY_OPT_STOP_PATIENCE,           "5")
     _update(KEY_OPT_REPAIR_ROUNDS,           "3")
     _update(KEY_OPT_DCR_REPAIR,              "0.95")
-    # Same as optimizer.PSOSettings (Clerc & Kennedy constriction coefficients)
+    # PSO constriction coefficients (Clerc & Kennedy, 2002)
     _update(KEY_OPT_PSO_INERTIA,             "0.729")
     _update(KEY_OPT_PSO_COGNITIVE,           "1.494")
     _update(KEY_OPT_PSO_SOCIAL,              "1.494")
     _update(KEY_OPT_MESH_SIZE,               "Standard")
-
 
 def _update_cross_bracing_defaults(basic_input_dict: dict) -> None:
     """Calculate default cross bracing count and spacing based on span."""
