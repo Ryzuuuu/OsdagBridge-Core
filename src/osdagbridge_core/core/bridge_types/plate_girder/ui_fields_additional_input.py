@@ -1580,7 +1580,18 @@ DESIGN_OPTIONS_CONT_SCHEMA = {
                     ],
                 },
             ],
-        }
+        },
+
+        # ──────────────────── Acceptance limit ────────────────────
+        {
+            "column":   0,
+            "col_span": 2,
+            "title":    "Acceptance Limit",
+            "rows": [
+                {"fields": [{"id": KEY_DO_MAX_DCR, "label": "Max. Demand-Capacity Ratio (DCR)*",
+                             "type": TYPE_TEXTBOX, "placeholder": "\u2264 1.0"}]},
+            ],
+        },
     ]
 }
 
@@ -2183,10 +2194,13 @@ def _opt_bounds(key: str, lower: float, upper: float, with_increment: bool = Tru
     }
 
 
-def _opt_values(key: str, dialog_title: str = "Select Thickness Values", provider: str = "") -> dict:
+def _opt_values(key: str, dialog_title: str = "Select Thickness Values", provider: str = "",
+                on_selected: str = "") -> dict:
     field = {"id": key + ".values", "type": TYPE_ALL_CUSTOM, "dialog_title": dialog_title}
     if provider:
         field["allowed_values_provider"] = provider
+    if on_selected:
+        field["on_selected"] = on_selected
     return field
 
 
@@ -2435,24 +2449,26 @@ STIFFENER_DETAILS_SCHEMA = {
 # Typical Section: girder count and deck thickness are searched within bounds;
 # girder spacing follows from the count (greyed in Optimized, see design_mode_trigger).
 _apply_optimized_modes(TYPICAL_SECTION_SCHEMA, {
-    KEY_TS_NO_OF_GIRDERS: _opt_bounds(KEY_TS_NO_OF_GIRDERS, 2, 7, with_increment=False),
+    KEY_TS_NO_OF_GIRDERS: _opt_bounds(KEY_TS_NO_OF_GIRDERS, 2, 9, with_increment=False),
 })
 _apply_optimized_modes(_DECK_DETAILS_TAB_SCHEMA, {
-    KEY_TS_DECK_THICKNESS: _opt_bounds(KEY_TS_DECK_THICKNESS, 100, 500, with_increment=False),
+    KEY_TS_DECK_THICKNESS: _opt_bounds(KEY_TS_DECK_THICKNESS, 200, 300, with_increment=False),
 })
 
 _apply_optimized_modes(STIFFENER_DETAILS_SCHEMA, {
     KEY_MP_STIFFENER_SELECT_MEMBER_ID:       _opt_fixed(KEY_MP_STIFFENER_SELECT_MEMBER_ID, "All Girder Members"),
     KEY_MP_STIFFENER_NO_BEARING_STIFFENERS:  _opt_fixed(KEY_MP_STIFFENER_NO_BEARING_STIFFENERS),
-    KEY_MP_STIFFENER_SPACING:                _opt_bounds(KEY_MP_STIFFENER_SPACING, 50.0, 600.0),
+    KEY_MP_STIFFENER_SPACING:                _opt_bounds(KEY_MP_STIFFENER_SPACING, 20.0, 60.0),
     KEY_MP_STIFFENER_BEARING_THICKNESS:      _opt_values(KEY_MP_STIFFENER_BEARING_THICKNESS),
     KEY_MP_STIFFENER_BEARING_OUTSTAND:       _opt_fixed(KEY_MP_STIFFENER_BEARING_OUTSTAND),
     KEY_MP_STIFFENER_INTERMEDIATE:           _opt_fixed(KEY_MP_STIFFENER_INTERMEDIATE),
-    KEY_MP_STIFFENER_INTERMEDIATE_SPACING:   _opt_bounds(KEY_MP_STIFFENER_INTERMEDIATE_SPACING, 300.0, 4000.0),
-    KEY_MP_STIFFENER_INTERMEDIATE_THICKNESS: _opt_values(KEY_MP_STIFFENER_INTERMEDIATE_THICKNESS),
+    KEY_MP_STIFFENER_INTERMEDIATE_SPACING:   _opt_bounds(KEY_MP_STIFFENER_INTERMEDIATE_SPACING, 1000.0, 4000.0),
+    KEY_MP_STIFFENER_INTERMEDIATE_THICKNESS: _opt_values(KEY_MP_STIFFENER_INTERMEDIATE_THICKNESS,
+                                                         on_selected="_on_opt_thickness_selected"),
     KEY_MP_STIFFENER_INTERMEDIATE_OUTSTAND:  _opt_fixed(KEY_MP_STIFFENER_INTERMEDIATE_OUTSTAND),
     KEY_MP_STIFFENER_LONGITUDINAL:           _opt_fixed(KEY_MP_STIFFENER_LONGITUDINAL),
-    KEY_MP_STIFFENER_LONGITUDINAL_THICKNESS: _opt_values(KEY_MP_STIFFENER_LONGITUDINAL_THICKNESS),
+    KEY_MP_STIFFENER_LONGITUDINAL_THICKNESS: _opt_values(KEY_MP_STIFFENER_LONGITUDINAL_THICKNESS,
+                                                         on_selected="_on_opt_thickness_selected"),
 })
 
 CROSS_BRACING_DETAILS_SCHEMA = {
@@ -2654,7 +2670,7 @@ CROSS_BRACING_DETAILS_SCHEMA = {
 # are picked from a list of sections of the chosen section type.
 _apply_optimized_modes(CROSS_BRACING_DETAILS_SCHEMA, {
     KEY_MP_CB_SELECT_GIRDERS:              _opt_fixed(KEY_MP_CB_SELECT_GIRDERS, "All Girder Pairs"),
-    KEY_MP_CB_NO_OF_CROSS_BRACINGS:        _opt_bounds(KEY_MP_CB_NO_OF_CROSS_BRACINGS, 1.0, 20.0),
+    KEY_MP_CB_NO_OF_CROSS_BRACINGS:        _opt_bounds(KEY_MP_CB_NO_OF_CROSS_BRACINGS, 2.0, 20.0),
     KEY_MP_CB_TYPE:                        _opt_fixed(KEY_MP_CB_TYPE, "K or X Bracing"),
     KEY_MP_CB_BRACING_SECTION_DESIGNATION: _opt_values(KEY_MP_CB_BRACING_SECTION_DESIGNATION,
                                                        "Select Sections", "_cb_designation_choices"),
@@ -2989,20 +3005,15 @@ MEMBER_PROPERTIES_SCHEMA = {
 
 _OPT_OBJECTIVE_TEXT = (
     "<p align='center' style='font-size:13px;'>"
-    "C = c<sub>st</sub>&middot;M<sub>st</sub> + c<sub>rb</sub>&middot;M<sub>rb</sub> + c<sub>c</sub>&middot;V<sub>c</sub><br>"
-    "c<sub>i</sub> = r<sub>i</sub> + p<sub>CO2</sub>&middot;e<sub>i</sub>,&nbsp; i &isin; {st, rb, c}</p>"
+    "C = r<sub>st</sub>&middot;M<sub>st</sub> + r<sub>rb</sub>&middot;M<sub>rb</sub> + r<sub>c</sub>&middot;V<sub>c</sub></p>"
     "<table cellspacing='4'>"
     "<tr><td><b>C</b></td><td>total cost of the bridge (INR)</td></tr>"
     "<tr><td><b>M<sub>st</sub></b></td><td>steel mass of girders, stiffeners, studs, cross-frames (t)</td></tr>"
     "<tr><td><b>M<sub>rb</sub></b></td><td>deck reinforcement mass (t)</td></tr>"
     "<tr><td><b>V<sub>c</sub></b></td><td>deck concrete volume (m<sup>3</sup>)</td></tr>"
-    "<tr><td><b>c<sub>i</sub></b></td><td>effective unit rate of material i, used in C</td></tr>"
-    "<tr><td><b>r<sub>i</sub></b></td><td>market unit rate of material i, from Unit Costs (INR/t; INR/m<sup>3</sup> for concrete)</td></tr>"
-    "<tr><td><b>p<sub>CO2</sub></b></td><td>carbon price (INR per t CO<sub>2</sub>e)</td></tr>"
-    "<tr><td><b>e<sub>i</sub></b></td><td>emission factor of material i (t CO<sub>2</sub>e per t; per m<sup>3</sup> for concrete)</td></tr>"
+    "<tr><td><b>r<sub>i</sub></b></td><td>unit rate of material i, from Unit Costs (INR/t; INR/m<sup>3</sup> for concrete)</td></tr>"
     "</table>"
-    "<p style='font-size:10px; color:#777;'>Subscripts: st = structural steel, rb = reinforcement, c = concrete. "
-    "With carbon cost off, p<sub>CO2</sub> = 0 and c<sub>i</sub> = r<sub>i</sub>.</p>"
+    "<p style='font-size:10px; color:#777;'>Subscripts: st = structural steel, rb = reinforcement, c = concrete.</p>"
 )
 
 _OPT_DCR_TEXT = (
@@ -3037,29 +3048,8 @@ OPTIMIZATION_COST_SCHEMA = {
                 {"fields": [{"id": KEY_OPT_COST_CONCRETE,      "label": "Concrete (per m<sup>3</sup>)*", "type": TYPE_TEXTBOX}]},
                 {"fields": [{"id": KEY_OPT_COST_CURRENCY,      "label": "Currency", "type": TYPE_COMBOBOX,
                              "choices": VALUES_OPT_CURRENCY}]},
-                {"fields": [{"id": KEY_OPT_COST_STEEL_INCL_FAB, "label": "Steel rate includes fabrication and erection",
-                             "type": TYPE_CHECKBOX, "label_first": True, "default_checked": True}]},
                 {"fields": [{"id": KEY_OPT_COST_TAB + ".note", "type": TYPE_NOTE,
                              "text": "* Required. Values shown are illustrative; enter current rates for the project."}]},
-            ],
-        },
-        {
-            "column": 0,
-            "title":  "Carbon Cost (Optional)",
-            "rows": [
-                {"fields": [{"id": KEY_OPT_CARBON_INCLUDE, "label": "Include carbon cost in the objective",
-                             "type": TYPE_CHECKBOX, "label_first": True,
-                             "on_change": "_on_carbon_cost_toggled"}]},
-                {"fields": [{"id": KEY_OPT_CARBON_PRICE, "label": "Carbon price (per t CO<sub>2</sub>e)",
-                             "type": TYPE_TEXTBOX, "placeholder": "e.g. 2000"}]},
-                {"fields": [{"id": KEY_OPT_CARBON_EF_STEEL, "label": "Steel emission factor (t CO<sub>2</sub>e / t)",
-                             "type": TYPE_TEXTBOX, "placeholder": "from project EPD"}]},
-                {"fields": [{"id": KEY_OPT_CARBON_EF_REINFORCEMENT,
-                             "label": "Reinforcement emission factor (t CO<sub>2</sub>e / t)",
-                             "type": TYPE_TEXTBOX, "placeholder": "from project EPD"}]},
-                {"fields": [{"id": KEY_OPT_CARBON_EF_CONCRETE,
-                             "label": "Concrete emission factor (t CO<sub>2</sub>e / m<sup>3</sup>)",
-                             "type": TYPE_TEXTBOX, "placeholder": "from mix design"}]},
             ],
         },
         {
@@ -3105,8 +3095,6 @@ OPTIMIZER_SETTINGS_SCHEMA = {
             "column": 0,
             "title":  "Stage I \u2013 Layout Search",
             "rows": [
-                {"fields": [{"id": KEY_OPT_MAX_GIRDER_DEPTH, "label": "Max. girder depth, D<sub>max</sub> (mm)",
-                             "type": TYPE_TEXTBOX, "placeholder": "no limit"}]},
                 {"fields": [{"id": KEY_OPT_LAYOUTS_TO_STAGE2, "label": "Layouts passed to Stage II",
                              "type": TYPE_TEXTBOX}]},
                 {"fields": [{"id": KEY_OPT_SETTINGS_TAB + ".stage1_note", "type": TYPE_NOTE,
@@ -3160,6 +3148,9 @@ OPTIMIZER_EXPERT_SETTINGS_SCHEMA = {
             "column": 0,
             "title":  "Particle Swarm",
             "rows": [
+                {"fields": [{"id": KEY_OPT_EXPERT_SETTINGS + ".warning", "type": TYPE_NOTE,
+                             "text": "Warning: Changing these settings will affect the optimization process.",
+                             "style": "font-size: 11px; color: #C62828;"}]},
                 {"fields": [{"id": KEY_OPT_PSO_INERTIA,   "label": "Inertia weight, w",              "type": TYPE_TEXTBOX}]},
                 {"fields": [{"id": KEY_OPT_PSO_COGNITIVE, "label": "Local (cognitive) coefficient, c<sub>1</sub>", "type": TYPE_TEXTBOX}]},
                 {"fields": [{"id": KEY_OPT_PSO_SOCIAL,    "label": "Global (social) coefficient, c<sub>2</sub>",   "type": TYPE_TEXTBOX}]},

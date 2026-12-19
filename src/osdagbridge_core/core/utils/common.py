@@ -135,7 +135,6 @@ KEY_SECTION_OUTPUT_OPTIMIZATION   = "section.output.optimization"
 # Output dock — Optimization section (Design Type = Optimized only)
 KEY_OUT_OPT_TOTAL_COST        = "output.optimization.design.total_cost"
 KEY_OUT_OPT_COST_PER_AREA     = "output.optimization.design.cost_per_deck_area"
-KEY_OUT_OPT_CARBON            = "output.optimization.design.carbon"
 KEY_OUT_OPT_STATUS            = "output.optimization.design.status"
 KEY_OUT_OPT_MAX_DCR           = "output.optimization.design.max_dcr"
 KEY_OUT_OPT_GOVERNING_CHECK   = "output.optimization.design.governing_check"
@@ -1088,6 +1087,7 @@ KEY_DO_SLS_STRESS           = "design_options_cont.sls.stress_limitation"
 KEY_DO_SLS_LONG_SHEAR       = "design_options_cont.sls.longitudinal_shear"
 KEY_DO_SLS_DEFLECTION       = "design_options_cont.sls.deflection_control"
 KEY_DO_SLS_CRACK_WIDTH      = "design_options_cont.sls.crack_width"
+KEY_DO_MAX_DCR              = "design_options_cont.max_dcr"
 
 #══════════════DESIGN-OPTIONS-CONT-TAB-KEY-ENDS════════════════════════════════════════════════
 
@@ -1103,14 +1103,6 @@ KEY_OPT_COST_STEEL              = "optimization.cost.unit_costs.structural_steel
 KEY_OPT_COST_REINFORCEMENT      = "optimization.cost.unit_costs.reinforcement"
 KEY_OPT_COST_CONCRETE           = "optimization.cost.unit_costs.concrete"
 KEY_OPT_COST_CURRENCY           = "optimization.cost.unit_costs.currency"
-KEY_OPT_COST_STEEL_INCL_FAB     = "optimization.cost.unit_costs.steel_rate_includes_fabrication"
-
-# Cost — carbon (optional)
-KEY_OPT_CARBON_INCLUDE          = "optimization.cost.carbon.include"
-KEY_OPT_CARBON_PRICE            = "optimization.cost.carbon.price"
-KEY_OPT_CARBON_EF_STEEL         = "optimization.cost.carbon.emission_factor_steel"
-KEY_OPT_CARBON_EF_REINFORCEMENT = "optimization.cost.carbon.emission_factor_reinforcement"
-KEY_OPT_CARBON_EF_CONCRETE      = "optimization.cost.carbon.emission_factor_concrete"
 
 # Cost — quantities priced (fixed, informative)
 KEY_OPT_PRICED_GIRDER_PLATES    = "optimization.cost.priced.girder_plates"
@@ -1121,7 +1113,6 @@ KEY_OPT_PRICED_BRACING          = "optimization.cost.priced.cross_bracing_end_di
 KEY_OPT_PRICED_DECK_CONCRETE    = "optimization.cost.priced.deck_concrete"
 
 # Optimizer settings — Stage I layout search
-KEY_OPT_MAX_GIRDER_DEPTH        = "optimization.settings.stage1.max_girder_depth"
 KEY_OPT_LAYOUTS_TO_STAGE2       = "optimization.settings.stage1.layouts_to_stage2"
 
 # Optimizer settings — algorithm

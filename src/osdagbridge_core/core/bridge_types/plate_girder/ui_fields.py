@@ -266,8 +266,6 @@ class FrontendData:
                 TYPE_TEXTBOX, "\u2013", True, "No Validator", {"group_title": "Optimum Design"}),
             (KEY_OUT_OPT_COST_PER_AREA, "Cost per m\u00b2 of deck (INR)",
                 TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
-            (KEY_OUT_OPT_CARBON, "Carbon (INR)",
-                TYPE_TEXTBOX, "\u2013", True, "No Validator", {}),
             (KEY_OUT_OPT_STATUS, "Status",
                 TYPE_TEXTBOX, "\u2013", True, "No Validator", {"indicator": True}),
             (KEY_OUT_OPT_MAX_DCR, "Max. DCR",
