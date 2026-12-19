@@ -179,20 +179,20 @@ class BridgeInputValidator:
         KEY_OPT_COST_CONCRETE:      ("Concrete rate",         1, 10000000, 8000),
     }
     _OPT_INT_RANGES = {
-        KEY_OPT_LAYOUTS_TO_STAGE2:    ("Layouts passed to Stage II",   1,  10,  1),
-        KEY_OPT_PARTICLES:            ("Particles per layout",         5,  200, 40),
-        KEY_OPT_MAX_ITERATIONS:       ("Max. iterations",              5,  500, 35),
-        KEY_OPT_FULL_ANALYSES_LAST_N: ("Full analyses in the last N iterations", 0, 100, 10),
-        KEY_OPT_STOP_PATIENCE:        ("Stop patience",                1,  50,  5),
-        KEY_OPT_REPAIR_ROUNDS:        ("Repair rounds",                0,  10,  3),
+        KEY_OPT_LAYOUTS_TO_STAGE2:    ("Layouts passed to Stage II",                     1, 10,  1),
+        KEY_OPT_PARTICLES:            ("Particles per layout",                           5, 200, 40),
+        KEY_OPT_MAX_ITERATIONS:       ("Max. iterations",                                5, 500, 35),
+        KEY_OPT_FULL_ANALYSES_LAST_N: ("Full analysis in each of the last N iterations", 0, 100, 10),
+        KEY_OPT_STOP_PATIENCE:        ("Stop patience (iterations in a row)",            1, 50,  5),
+        KEY_OPT_REPAIR_ROUNDS:        ("Repair rounds",                                  0, 10,  3),
     }
     _OPT_FLOAT_RANGES = {
         KEY_OPT_DCR_SEARCH:     ("Limiting DCR during search", 0.8,  1.0,  0.97),
         KEY_OPT_DCR_REPAIR:     ("Limiting DCR during repair", 0.8,  1.0,  0.95),
-        KEY_OPT_STOP_TOLERANCE: ("Stop tolerance",             0.01, 10.0, 0.1),
-        KEY_OPT_PSO_INERTIA:    ("Inertia weight w",           0.0,  1.5,  0.729),
-        KEY_OPT_PSO_COGNITIVE:  ("Cognitive coefficient c1",   0.0,  4.0,  1.494),
-        KEY_OPT_PSO_SOCIAL:     ("Social coefficient c2",      0.0,  4.0,  1.494),
+        KEY_OPT_STOP_TOLERANCE: ("Stop tolerance (%)",         0.01, 10.0, 0.1),
+        KEY_OPT_PSO_INERTIA:    ("Inertia weight, w",          0.0,  1.5,  0.729),
+        KEY_OPT_PSO_COGNITIVE:  ("Local coefficient, c1",      0.0,  4.0,  1.494),
+        KEY_OPT_PSO_SOCIAL:     ("Global coefficient, c2",     0.0,  4.0,  1.494),
     }
 
     def validate_additional_inputs(self, key: str, inputs: dict):

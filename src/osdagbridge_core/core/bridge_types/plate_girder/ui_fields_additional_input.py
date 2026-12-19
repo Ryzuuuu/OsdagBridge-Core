@@ -2671,7 +2671,7 @@ CROSS_BRACING_DETAILS_SCHEMA = {
 # are picked from a list of sections of the chosen section type.
 _apply_optimized_modes(CROSS_BRACING_DETAILS_SCHEMA, {
     KEY_MP_CB_SELECT_GIRDERS:              _opt_fixed(KEY_MP_CB_SELECT_GIRDERS, "All Girder Pairs"),
-    KEY_MP_CB_NO_OF_CROSS_BRACINGS:        _opt_bounds(KEY_MP_CB_NO_OF_CROSS_BRACINGS, 2.0, 20.0),
+    KEY_MP_CB_NO_OF_CROSS_BRACINGS:        _opt_bounds(KEY_MP_CB_NO_OF_CROSS_BRACINGS, 2, 20),
     KEY_MP_CB_TYPE:                        _opt_fixed(KEY_MP_CB_TYPE, "K or X Bracing"),
     KEY_MP_CB_BRACING_SECTION_DESIGNATION: _opt_values(KEY_MP_CB_BRACING_SECTION_DESIGNATION,
                                                        "Select Sections", "_cb_designation_choices"),
@@ -3020,20 +3020,21 @@ _OPT_OBJECTIVE_TEXT = (
 _OPT_DCR_TEXT = (
     "DCR (demand-to-capacity ratio) = design force or stress &divide; resistance of the member. "
     "A check passes when DCR &le; 1.0.<br><br>"
-    "<b>Limiting DCR during search (0.97)</b><br>"
+    "<b>Limiting DCR during search (default 0.97)</b><br>"
     "Between full analyses, each trial design is checked quickly with the forces from the last "
     "full analysis, which are held fixed. Changing the sections changes the stiffness and "
     "self-weight, so the real forces shift slightly. A trial is treated as safe only if its "
-    "estimated DCR &le; 0.97; the 3 % margin covers that shift, so the design still passes "
-    "(DCR &le; 1.0) when the next full analysis is run.<br><br>"
-    "<b>Limiting DCR during repair (0.95)</b><br>"
+    "estimated DCR is within this limit; the margin covers that shift, so the design still "
+    "passes when the next full analysis is run.<br><br>"
+    "<b>Limiting DCR during repair (default 0.95)</b><br>"
     "If no design passes the full analysis by the end of the search, the repair step enlarges "
     "the failing members of the best design and runs a further full analysis, up to the number "
-    "of repair rounds. It uses a stricter limit of 0.95 so that a repaired design is unlikely to "
+    "of repair rounds. It uses a stricter limit so that a repaired design is unlikely to "
     "fail again and waste another round.<br><br>"
     "<span style='color:#777;'>Lower limits: safer, fewer full analyses wasted, slightly heavier design. "
     "Higher limits (towards 1.0): lighter design, but more trials fail the full analysis.<br><br>"
-    "Final acceptance always uses DCR &le; 1.0 from a full analysis.</span>"
+    "Final acceptance always uses a full analysis and the Max. DCR set in "
+    "Design Options (Cont.).</span>"
 )
 
 OPTIMIZATION_COST_SCHEMA = {
